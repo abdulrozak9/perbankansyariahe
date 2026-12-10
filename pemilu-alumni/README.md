@@ -1,4 +1,4 @@
-# Sistem Pemilihan Ketua Ikatan Alumni Pondok Pesantren Madinatul Najah
+# Sistem Pemilihan Ketua Ikatan Keluarga Pondok Pesantren Madinatunnajah
 
 Aplikasi web untuk memilih ketua ikatan alumni dalam dua tahap. Dirancang untuk sekitar 25 angkatan dan 1.000+ alumni. Bisa dibuka dari HP, suara rahasia, hasilnya terbuka untuk semua.
 
@@ -6,13 +6,13 @@ Aplikasi web untuk memilih ketua ikatan alumni dalam dua tahap. Dirancang untuk 
 
 ```
 PERSIAPAN ──► TAHAP 1: PENJARINGAN ──► PENETAPAN ──► TAHAP 2: PEMILIHAN UMUM ──► SELESAI
- DPT + token    tiap angkatan pilih      1 wakil per     semua alumni pilih         hasil +
- dibagikan      1 wakilnya sendiri       angkatan jadi   1 dari ±25 kandidat        audit publik
+ DPT + token    SELURUH alumni pilih     1 wakil per     SELURUH alumni pilih       hasil +
+ per alumni     wakil angkatannya        angkatan jadi   1 dari ±25 kandidat        audit publik
                                          kandidat ketua
 ```
 
-1. **Persiapan.** Panitia mengunggah DPT (nama, angkatan, no. WA) dari Excel atau Google Sheets. Sistem membuat **token pribadi** untuk setiap alumni (contoh `K7QX-M2PA`). Daftar token diunduh per angkatan dan diserahkan ke koordinator angkatan, yang mengirimkannya lewat WhatsApp. File unduhan sudah berisi link WA siap kirim.
-2. **Tahap 1: penjaringan per angkatan.** Panitia mendaftarkan bakal calon dari tiap angkatan. Alumni masuk dengan tokennya dan **hanya melihat bakal calon dari angkatannya sendiri**. Kalau sebuah angkatan sudah sepakat lewat musyawarah dan cuma punya 1 calon, cukup daftarkan 1 orang.
+1. **Persiapan.** Panitia mengunggah DPT (nama, angkatan, no. WA) dari Excel atau Google Sheets. Sistem membuat **token pribadi berlabel angkatan** untuk setiap alumni (contoh `07-K7QX-M2PA`: `07` = kode angkatan, sisanya kode acak pribadi). Semua 1.000+ alumni memilih sendiri-sendiri, bukan diwakilkan. Daftar token diunduh per angkatan dan diserahkan ke koordinator angkatan, yang mengirimkannya lewat WhatsApp. File unduhan sudah berisi link WA siap kirim.
+2. **Tahap 1: penjaringan per angkatan.** Panitia mendaftarkan bakal calon dari tiap angkatan. **Seluruh alumni** masuk dengan token pribadinya masing-masing dan memilih bakal calon dari angkatannya sendiri. Kalau sebuah angkatan sudah sepakat lewat musyawarah dan cuma punya 1 calon, cukup daftarkan 1 orang.
 3. **Penetapan.** Klik "Tetapkan otomatis": peraih suara terbanyak di tiap angkatan menjadi kandidat ketua. Kalau suaranya seri, sistem tidak memilihkan. Panitia menetapkan manual setelah musyawarah angkatan. Nomor urut bisa diurutkan per angkatan atau diundi acak (sebaiknya disaksikan para kandidat).
 4. **Tahap 2: pemilihan umum.** Token yang sama dipakai lagi. Semua alumni dari semua angkatan memilih 1 dari para kandidat. Jadwal buka dan tutup bisa diatur supaya berjalan otomatis.
 5. **Selesai.** Hasil akhir, isi kotak suara (CSV), dan jejak aktivitas panitia terbuka di halaman **Hasil & Transparansi**.

@@ -9,8 +9,8 @@ header_html('Kandidat', 'kandidat.php');
 if ($tampil_lolos):
     $kandidat = db()->query('SELECT * FROM kandidat WHERE lolos = 1 ORDER BY nomor_urut, id')->fetchAll();
 ?>
-    <h1>Kandidat Ketua Ikatan Alumni</h1>
-    <p class="lead">Setiap kandidat adalah wakil terpilih dari angkatannya masing-masing.</p>
+    <h1>Kandidat Ketua Ikatan Keluarga</h1>
+    <p class="lead">Setiap kandidat adalah wakil angkatannya, dipilih oleh seluruh alumni angkatan tersebut di Tahap 1. Sekarang seluruh alumni dari semua angkatan memilih satu ketua.</p>
     <div class="grid-kandidat">
         <?php foreach ($kandidat as $k): ?>
             <article class="kandidat">
@@ -30,7 +30,7 @@ if ($tampil_lolos):
     uksort($per, 'strnatcmp');
 ?>
     <h1>Bakal Calon per Angkatan</h1>
-    <p class="lead">Pada Tahap 1, alumni memilih satu wakil dari angkatannya sendiri. Wakil terpilih menjadi kandidat ketua di Tahap 2.</p>
+    <p class="lead">Pada Tahap 1, <strong>seluruh alumni</strong> memilih wakil dari angkatannya sendiri. Peraih suara terbanyak tiap angkatan menjadi kandidat ketua, lalu dipilih oleh seluruh alumni di Tahap 2.</p>
     <?php if (!$per): ?>
         <div class="kartu muted">Belum ada bakal calon yang didaftarkan panitia.</div>
     <?php endif; ?>

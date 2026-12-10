@@ -37,7 +37,7 @@ function pesan_wa(array $p): string
         . ($_SERVER['HTTP_HOST'] ?? 'localhost') . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\') . '/pilih.php';
     return "Assalamu'alaikum {$p['nama']} (Angkatan {$p['angkatan']}).\n\n"
         . "Berikut token pribadi Anda untuk " . setting('nama_pemilihan') . ":\n\n"
-        . "*" . format_token($p['token']) . "*\n\n"
+        . "*" . format_token($p['token'], $p['angkatan']) . "*\n\n"
         . "Beri suara di: $url\n\n"
         . "Token ini rahasia dan hanya bisa dipakai sekali per tahap. Jangan dibagikan ke orang lain.";
 }
@@ -101,7 +101,7 @@ if (($_GET['aksi'] ?? '') === 'ekspor') {
     fputcsv($out, ['nama', 'angkatan', 'kontak', 'token', 'link_wa']);
     foreach ($rows as $r) {
         $wa = no_wa($r['kontak']);
-        fputcsv($out, [$r['nama'], $r['angkatan'], $r['kontak'], format_token($r['token']),
+        fputcsv($out, [$r['nama'], $r['angkatan'], $r['kontak'], format_token($r['token'], $r['angkatan']),
             $wa ? 'https://wa.me/' . $wa . '?text=' . rawurlencode(pesan_wa($r)) : '']);
     }
     exit;
@@ -490,7 +490,7 @@ header_html('Panel Panitia');
                     <td><?= e($p['nama']) ?></td>
                     <td><?= e($p['angkatan']) ?></td>
                     <td><?= e($p['kontak']) ?></td>
-                    <td><code><?= e(format_token($p['token'])) ?></code></td>
+                    <td><code><?= e(format_token($p['token'], $p['angkatan'])) ?></code></td>
                     <td><?= $p['sudah_tahap1'] ? '&#10003;' : '' ?></td>
                     <td><?= $p['sudah_tahap2'] ? '&#10003;' : '' ?></td>
                     <td class="aksi">

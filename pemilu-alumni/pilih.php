@@ -36,8 +36,11 @@ if ($tahap && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $pesan = 'Terlalu banyak percobaan token yang salah. Coba lagi dalam ' . BLOKIR_MENIT . ' menit.';
         } else {
             $st = db()->prepare('SELECT * FROM pemilih WHERE token = ?');
-            $st->execute([normalisasi_kode($_POST['token'] ?? '')]);
+            [$label, $inti] = urai_token($_POST['token'] ?? '');
+            $st->execute([$inti]);
             $p = $st->fetch();
+            // Jika label angkatan ikut diketik, harus cocok dengan angkatan pemilik token.
+            if ($p && $label !== '' && $label !== kode_angkatan($p['angkatan'])) $p = false;
             if (!$p) {
                 catat_gagal();
                 $pesan = 'Token tidak ditemukan. Periksa kembali, atau hubungi koordinator angkatan Anda.';
@@ -129,13 +132,14 @@ header_html('Beri Suara', 'pilih.php');
     <div class="kartu">
         <p class="eyebrow"><?= $tahap === 1 ? 'Tahap 1: Penjaringan per Angkatan' : 'Tahap 2: Pemilihan Umum' ?></p>
         <h1>Masukkan Token Pribadi</h1>
-        <p class="muted">Token dibagikan oleh koordinator angkatan Anda. Jangan berikan token Anda ke orang lain.</p>
+        <p class="muted">Setiap alumni punya token pribadi sendiri yang dibagikan lewat koordinator angkatan. Jangan berikan token Anda ke orang lain.</p>
         <?php if ($pesan): ?><div class="alert"><?= e($pesan) ?></div><?php endif; ?>
         <form method="post" autocomplete="off">
             <?= csrf_field() ?>
             <input type="hidden" name="aksi" value="token">
             <label for="token">Token</label>
-            <input class="input-token" id="token" name="token" placeholder="XXXX-XXXX" maxlength="12" required autofocus>
+            <input class="input-token" id="token" name="token" placeholder="07-XXXX-XXXX" maxlength="24" required autofocus>
+            <p class="kecil muted">Contoh: <code>07-K7QX-M2PA</code>. Angka di depan adalah kode angkatan Anda.</p>
             <button class="btn btn-utama btn-penuh">Lanjut</button>
         </form>
     </div>
@@ -151,7 +155,7 @@ header_html('Beri Suara', 'pilih.php');
         <?php else: ?>
             <p><?= $tahap === 1
                 ? 'Pilih <strong>satu</strong> wakil angkatan Anda untuk maju sebagai kandidat ketua.'
-                : 'Pilih <strong>satu</strong> kandidat Ketua Ikatan Alumni.' ?></p>
+                : 'Pilih <strong>satu</strong> kandidat Ketua Ikatan Keluarga.' ?></p>
             <form method="post">
                 <?= csrf_field() ?>
                 <input type="hidden" name="aksi" value="pilih">

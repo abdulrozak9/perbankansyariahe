@@ -16,9 +16,9 @@ $posisi = array_search($status, $urutan, true);
 header_html('Beranda', 'index.php');
 ?>
 <section class="hero">
-    <p class="eyebrow">Ikatan Alumni Pondok Pesantren Madinatul Najah</p>
+    <p class="eyebrow">Ikatan Keluarga Pondok Pesantren Madinatunnajah</p>
     <h1><?= e(setting('nama_pemilihan')) ?></h1>
-    <p class="lead">Periode <?= e(setting('periode')) ?>. Satu alumni, satu suara. Suara Anda rahasia, hasilnya terbuka untuk semua.</p>
+    <p class="lead">Periode <?= e(setting('periode')) ?>. <strong>Seluruh alumni dari semua angkatan berhak memilih</strong>, masing-masing dengan token pribadi. Satu alumni, satu suara. Suara Anda rahasia, hasilnya terbuka untuk semua.</p>
     <div class="status-pill status-<?= e($status) ?>"><?= e(STATUS_LABEL[$status] ?? $status) ?></div>
     <?php if ($tahap): ?>
         <p><a class="btn btn-utama btn-besar" href="pilih.php">Beri Suara Sekarang</a></p>
@@ -42,10 +42,10 @@ header_html('Beranda', 'index.php');
     <ol class="alur">
         <?php
         $langkah = [
-            'persiapan' => ['Persiapan', 'Panitia menyusun Daftar Pemilih Tetap (DPT) dan membagikan token pribadi ke setiap alumni lewat koordinator angkatan.'],
-            'penjaringan' => ['Tahap 1: Penjaringan', 'Setiap angkatan memilih satu wakilnya. Alumni hanya bisa memilih bakal calon dari angkatannya sendiri.'],
+            'persiapan' => ['Persiapan', 'Panitia menyusun Daftar Pemilih Tetap (DPT) berisi seluruh alumni, lalu setiap alumni mendapat token pribadi berlabel angkatan lewat koordinator angkatannya.'],
+            'penjaringan' => ['Tahap 1: Penjaringan', 'Seluruh alumni ikut memilih, masing-masing memilih bakal calon dari angkatannya sendiri. Setiap angkatan menghasilkan satu wakil.'],
             'jeda' => ['Penetapan Kandidat', 'Peraih suara terbanyak tiap angkatan ditetapkan sebagai kandidat ketua dan mendapat nomor urut.'],
-            'voting' => ['Tahap 2: Pemilihan Umum', 'Seluruh alumni dari semua angkatan memilih satu ketua dari para kandidat.'],
+            'voting' => ['Tahap 2: Pemilihan Umum', 'Seluruh alumni dari semua angkatan (bukan perwakilan) memilih satu ketua dari para kandidat.'],
             'selesai' => ['Pengumuman', 'Hasil akhir, rantai bukti suara, dan jejak aktivitas panitia dibuka untuk diperiksa siapa saja.'],
         ];
         foreach ($langkah as $k => [$judul, $isi]):
@@ -61,7 +61,7 @@ header_html('Beranda', 'index.php');
     <div class="kartu">
         <h2>Cara Memberi Suara</h2>
         <ol class="daftar">
-            <li>Dapatkan <strong>token pribadi</strong> (contoh: <code>K7QX-M2PA</code>) dari koordinator angkatan Anda.</li>
+            <li>Setiap alumni mendapat <strong>token pribadi</strong> berlabel angkatan (contoh: <code>07-K7QX-M2PA</code>) dari koordinator angkatannya. Semua alumni memilih sendiri-sendiri, bukan diwakilkan.</li>
             <li>Buka menu <a href="pilih.php">Beri Suara</a>, masukkan token, lalu pastikan nama dan angkatan Anda benar.</li>
             <li>Pilih satu kandidat, konfirmasi, selesai. Token hanya bisa dipakai sekali per tahap.</li>
             <li>Simpan <strong>kode bukti</strong> yang muncul. Lewat menu <a href="cek.php">Cek Bukti</a> Anda bisa memastikan suara Anda ikut dihitung.</li>

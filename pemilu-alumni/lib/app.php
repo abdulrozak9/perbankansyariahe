@@ -183,7 +183,7 @@ function buat_skema(PDO $pdo): void
     }
 
     $default = [
-        'nama_pemilihan' => 'Pemilihan Ketua Ikatan Alumni Pondok Pesantren Madinatul Najah',
+        'nama_pemilihan' => 'Pemilihan Ketua Ikatan Keluarga Pondok Pesantren Madinatunnajah',
         'periode' => '2027 - 2030',
         'status' => 'persiapan',
         'hasil_live' => '1',
@@ -255,9 +255,34 @@ function kode_acak(int $panjang): string
     return $s;
 }
 
-function format_token(string $t): string
+/**
+ * Kode angkatan untuk label token: "7" -> "07", "1997" -> "1997", "Angkatan 12" -> "12".
+ * Label ini hanya penanda, keamanan tetap dari 8 karakter acak di belakangnya.
+ */
+function kode_angkatan(string $angkatan): string
 {
-    return substr($t, 0, 4) . '-' . substr($t, 4);
+    $angka = preg_replace('/\D/', '', $angkatan);
+    if ($angka !== '') return str_pad($angka, 2, '0', STR_PAD_LEFT);
+    $huruf = strtoupper(preg_replace('/[^A-Za-z]/', '', $angkatan));
+    return substr($huruf, 0, 3) ?: 'X';
+}
+
+/** Token tampil berlabel angkatan, contoh: 07-K7QX-M2PA. */
+function format_token(string $t, ?string $angkatan = null): string
+{
+    $inti = substr($t, 0, 4) . '-' . substr($t, 4);
+    return $angkatan === null ? $inti : kode_angkatan($angkatan) . '-' . $inti;
+}
+
+/**
+ * Pecah token yang diketik pemilih menjadi [label angkatan, token 8 karakter].
+ * Pemilih boleh mengetik lengkap (07-K7QX-M2PA) atau tanpa label (K7QX-M2PA).
+ */
+function urai_token(string $input): array
+{
+    $n = normalisasi_kode($input);
+    if (strlen($n) < 8) return ['', $n];
+    return [substr($n, 0, -8), substr($n, -8)];
 }
 
 function normalisasi_kode(string $s): string
@@ -364,7 +389,7 @@ function header_html(string $judul, string $aktif = ''): void
     echo '<title>' . e($judul) . ' | ' . e($nama) . '</title>';
     echo '<link rel="stylesheet" href="assets/style.css"></head><body>';
     echo '<header class="topbar"><div class="wrap topbar-in">';
-    echo '<a class="brand" href="index.php"><span class="brand-mark">IA</span><span>Pemilu Alumni<small>Madinatul Najah</small></span></a>';
+    echo '<a class="brand" href="index.php"><span class="brand-mark">IK</span><span>Pemilu Ikatan Keluarga<small>PP Madinatunnajah</small></span></a>';
     echo '<nav>';
     foreach ($menu as $href => $label) {
         $cls = $href === $aktif ? ' class="aktif"' : '';
