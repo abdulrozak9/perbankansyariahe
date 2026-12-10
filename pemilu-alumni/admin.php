@@ -70,7 +70,7 @@ if (!is_admin()) {
     ?>
     <div class="sempit"><div class="kartu">
         <h1>Panel Panitia</h1>
-        <?php if ($default): ?><div class="alert">Password masih bawaan. Ubah <code>ADMIN_PASSWORD</code> dan <code>APP_SECRET</code> di <code>config.php</code> sebelum dipakai.</div><?php endif; ?>
+        <?php if ($default): ?><div class="alert">Password masih bawaan. Ubah <code>ADMIN_PASSWORD</code> di <code>config.php</code> sebelum dipakai.</div><?php endif; ?>
         <?php if ($flash): ?><div class="alert"><?= e($flash[1]) ?></div><?php endif; ?>
         <form method="post">
             <?= csrf_field() ?>

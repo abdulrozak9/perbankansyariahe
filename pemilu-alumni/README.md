@@ -47,9 +47,7 @@ PERSIAPAN ──► TAHAP 1: PENJARINGAN ──► PENETAPAN ──► TAHAP 2: 
 
 Kebutuhan: hosting PHP 8+ dengan ekstensi `pdo_sqlite`. Hampir semua shared hosting Indonesia (Niagahoster/Hostinger, Rumahweb, Domainesia, dan lain-lain) sudah mendukung. **Tidak perlu MySQL.**
 
-1. Buka `config.php`, lalu ganti:
-   - `ADMIN_PASSWORD` dengan password panitia yang kuat
-   - `APP_SECRET` dengan teks acak panjang
+1. Buka `config.php`, lalu ganti `ADMIN_PASSWORD` dengan password panitia yang kuat.
 2. Upload seluruh isi folder `pemilu-alumni/` ke hosting (misalnya ke `public_html/pemilu/`).
 3. Pastikan folder `data/` bisa ditulis oleh server (permission 755 atau 775). Database `data/pemilu.sqlite` dibuat otomatis saat halaman pertama kali dibuka.
 4. **Aktifkan HTTPS** (SSL gratis Let's Encrypt biasanya tersedia di cPanel).
