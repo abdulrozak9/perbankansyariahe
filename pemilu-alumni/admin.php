@@ -227,7 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $lewati = 0;
             $cekDup = $pdo->prepare('SELECT 1 FROM pemilih WHERE lower(nama) = lower(?) AND angkatan = ?');
             $ins = $pdo->prepare('INSERT INTO pemilih (nama, angkatan, kontak, token) VALUES (?, ?, ?, ?)');
-            $pdo->exec('BEGIN');
+            trx_mulai();
             foreach ($baris as $i => $b) {
                 if (trim($b) === '') continue;
                 $kol = array_map('trim', str_getcsv($b, $pemisah));
@@ -239,7 +239,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $ins->execute([$nama, $angk, $kontak, token_unik()]);
                 $masuk++;
             }
-            $pdo->exec('COMMIT');
+            trx_selesai();
             catat_log("Impor DPT: $masuk pemilih ditambahkan, $lewati baris dilewati (kosong/duplikat).");
             kembali("$masuk pemilih ditambahkan, $lewati baris dilewati (kosong atau duplikat).", 'pemilih');
 
@@ -277,8 +277,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($status !== 'persiapan') kembali('Reset hanya boleh saat status Persiapan (untuk uji coba).', 'pengaturan', 'err');
             if (($_POST['konfirmasi'] ?? '') !== 'RESET') kembali('Ketik RESET untuk konfirmasi.', 'pengaturan', 'err');
             $n = (int)$pdo->query('SELECT COUNT(*) FROM suara')->fetchColumn();
-            $pdo->exec('DELETE FROM suara; UPDATE pemilih SET sudah_tahap1 = 0, sudah_tahap2 = 0; UPDATE kandidat SET lolos = 0, nomor_urut = NULL;');
-            $pdo->exec("DELETE FROM sqlite_sequence WHERE name = 'suara'");
+            $pdo->exec('DELETE FROM suara');
+            $pdo->exec('UPDATE pemilih SET sudah_tahap1 = 0, sudah_tahap2 = 0');
+            $pdo->exec('UPDATE kandidat SET lolos = 0, nomor_urut = NULL');
+            $pdo->exec(is_mysql() ? 'ALTER TABLE suara AUTO_INCREMENT = 1' : "DELETE FROM sqlite_sequence WHERE name = 'suara'");
             catat_log("RESET UJI COBA: $n suara dihapus, semua token bisa dipakai lagi.");
             kembali("Uji coba direset: $n suara dihapus.", 'pengaturan');
     }

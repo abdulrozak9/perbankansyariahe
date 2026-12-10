@@ -26,81 +26,161 @@ const STATUS_LABEL = [
     'selesai'     => 'Selesai',
 ];
 
+function is_mysql(): bool
+{
+    return DB_DRIVER === 'mysql';
+}
+
 function db(): PDO
 {
     static $pdo = null;
     if ($pdo) return $pdo;
 
-    $baru = !file_exists(DB_PATH);
-    $pdo = new PDO('sqlite:' . DB_PATH, null, null, [
+    $opsi = [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
-    $pdo->exec('PRAGMA journal_mode = WAL');
-    $pdo->exec('PRAGMA busy_timeout = 5000');
-    $pdo->exec('PRAGMA foreign_keys = ON');
+    ];
+    try {
+        if (is_mysql()) {
+            $pdo = new PDO('mysql:host=' . MYSQL_HOST . ';dbname=' . MYSQL_NAME . ';charset=utf8mb4', MYSQL_USER, MYSQL_PASS, $opsi);
+            $pdo->exec("SET time_zone = '+07:00'");
+            $baru = !$pdo->query("SHOW TABLES LIKE 'settings'")->fetchColumn();
+        } else {
+            if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+                throw new RuntimeException('Hosting ini tidak mendukung SQLite. Ubah DB_DRIVER menjadi \'mysql\' di config.php dan isi data MySQL dari panel hosting.');
+            }
+            $baru = !file_exists(DB_PATH);
+            $pdo = new PDO('sqlite:' . DB_PATH, null, null, $opsi);
+            $pdo->exec('PRAGMA journal_mode = WAL');
+            $pdo->exec('PRAGMA busy_timeout = 5000');
+            $pdo->exec('PRAGMA foreign_keys = ON');
+        }
+    } catch (Throwable $ex) {
+        http_response_code(500);
+        $pesan = $ex instanceof PDOException
+            ? (is_mysql() ? 'Tidak bisa terhubung ke MySQL. Periksa MYSQL_HOST, MYSQL_NAME, MYSQL_USER, dan MYSQL_PASS di config.php.'
+                          : 'Database tidak bisa dibuat. Pastikan folder data/ bisa ditulis (permission 755 atau 775).')
+            : $ex->getMessage();
+        exit('<!DOCTYPE html><meta charset="utf-8"><title>Pengaturan database</title><div style="font-family:system-ui;max-width:560px;margin:60px auto;padding:20px;border:1px solid #f1a9a0;border-radius:12px;background:#fdecea;color:#7a1d14"><h2>Database belum siap</h2><p>' . htmlspecialchars($pesan) . '</p></div>');
+    }
     if ($baru) buat_skema($pdo);
     return $pdo;
 }
 
+/** Mulai transaksi yang mengunci kotak suara (satu penulis dalam satu waktu). */
+function trx_mulai(): void
+{
+    if (is_mysql()) {
+        db()->beginTransaction();
+        db()->query("SELECT nilai FROM settings WHERE kunci = 'status' FOR UPDATE")->fetchAll();
+    } else {
+        db()->exec('BEGIN IMMEDIATE');
+    }
+}
+
+function trx_selesai(): void
+{
+    is_mysql() ? db()->commit() : db()->exec('COMMIT');
+}
+
+function trx_batal(): void
+{
+    if (is_mysql()) {
+        if (db()->inTransaction()) db()->rollBack();
+    } else {
+        db()->exec('ROLLBACK');
+    }
+}
+
 function buat_skema(PDO $pdo): void
 {
-    $pdo->exec("
-    CREATE TABLE settings (
-        kunci TEXT PRIMARY KEY,
-        nilai TEXT
-    );
+    if (is_mysql()) {
+        $opsi = ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+        $tabel = [
+            "CREATE TABLE settings (kunci VARCHAR(50) PRIMARY KEY, nilai TEXT)$opsi",
+            "CREATE TABLE pemilih (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                nama VARCHAR(200) NOT NULL,
+                angkatan VARCHAR(50) NOT NULL,
+                kontak VARCHAR(50),
+                token VARCHAR(16) NOT NULL UNIQUE,
+                sudah_tahap1 TINYINT NOT NULL DEFAULT 0,
+                sudah_tahap2 TINYINT NOT NULL DEFAULT 0,
+                INDEX idx_pemilih_angkatan (angkatan)
+            )$opsi",
+            "CREATE TABLE kandidat (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                angkatan VARCHAR(50) NOT NULL,
+                nama VARCHAR(200) NOT NULL,
+                visi TEXT, misi TEXT, foto_url VARCHAR(500),
+                lolos TINYINT NOT NULL DEFAULT 0,
+                nomor_urut INT NULL
+            )$opsi",
+            "CREATE TABLE suara (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                tahap TINYINT NOT NULL,
+                angkatan VARCHAR(50),
+                kandidat_id INT NOT NULL,
+                kode_bukti VARCHAR(16) NOT NULL UNIQUE,
+                hash_sebelum CHAR(64) NOT NULL,
+                hash CHAR(64) NOT NULL
+            )$opsi",
+            "CREATE TABLE log (id INT AUTO_INCREMENT PRIMARY KEY, waktu DATETIME NOT NULL, aksi TEXT NOT NULL)$opsi",
+            "CREATE TABLE percobaan (ip VARCHAR(45) NOT NULL, waktu INT NOT NULL, INDEX (ip))$opsi",
+        ];
+        foreach ($tabel as $sql) $pdo->exec($sql);
+    } else {
+        $pdo->exec("
+        CREATE TABLE settings (kunci TEXT PRIMARY KEY, nilai TEXT);
 
-    -- Daftar Pemilih Tetap (DPT). Tidak menyimpan pilihan apa pun.
-    CREATE TABLE pemilih (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nama TEXT NOT NULL,
-        angkatan TEXT NOT NULL,
-        kontak TEXT,
-        token TEXT NOT NULL UNIQUE,
-        sudah_tahap1 INTEGER NOT NULL DEFAULT 0,
-        sudah_tahap2 INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE INDEX idx_pemilih_angkatan ON pemilih(angkatan);
+        -- Daftar Pemilih Tetap (DPT). Tidak menyimpan pilihan apa pun.
+        CREATE TABLE pemilih (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nama TEXT NOT NULL,
+            angkatan TEXT NOT NULL,
+            kontak TEXT,
+            token TEXT NOT NULL UNIQUE,
+            sudah_tahap1 INTEGER NOT NULL DEFAULT 0,
+            sudah_tahap2 INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX idx_pemilih_angkatan ON pemilih(angkatan);
 
-    -- Kandidat. Tahap 1: semua bakal calon per angkatan.
-    -- Tahap 2: hanya yang lolos = 1 (satu per angkatan).
-    CREATE TABLE kandidat (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        angkatan TEXT NOT NULL,
-        nama TEXT NOT NULL,
-        visi TEXT,
-        misi TEXT,
-        foto_url TEXT,
-        lolos INTEGER NOT NULL DEFAULT 0,
-        nomor_urut INTEGER
-    );
+        -- Kandidat. Tahap 1: semua bakal calon per angkatan.
+        -- Tahap 2: hanya yang lolos = 1 (satu per angkatan).
+        CREATE TABLE kandidat (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            angkatan TEXT NOT NULL,
+            nama TEXT NOT NULL,
+            visi TEXT,
+            misi TEXT,
+            foto_url TEXT,
+            lolos INTEGER NOT NULL DEFAULT 0,
+            nomor_urut INTEGER
+        );
 
-    -- Kotak suara. SENGAJA tidak ada kolom pemilih_id dan tidak ada waktu,
-    -- sehingga suara tidak bisa ditelusuri ke orangnya (rahasia).
-    -- Setiap suara dirantai dengan hash suara sebelumnya (anti manipulasi).
-    CREATE TABLE suara (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        tahap INTEGER NOT NULL,
-        angkatan TEXT,
-        kandidat_id INTEGER NOT NULL REFERENCES kandidat(id),
-        kode_bukti TEXT NOT NULL UNIQUE,
-        hash_sebelum TEXT NOT NULL,
-        hash TEXT NOT NULL
-    );
+        -- Kotak suara. SENGAJA tidak ada kolom pemilih_id dan tidak ada waktu,
+        -- sehingga suara tidak bisa ditelusuri ke orangnya (rahasia).
+        -- Setiap suara dirantai dengan hash suara sebelumnya (anti manipulasi).
+        CREATE TABLE suara (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tahap INTEGER NOT NULL,
+            angkatan TEXT,
+            kandidat_id INTEGER NOT NULL REFERENCES kandidat(id),
+            kode_bukti TEXT NOT NULL UNIQUE,
+            hash_sebelum TEXT NOT NULL,
+            hash TEXT NOT NULL
+        );
 
-    -- Jejak aktivitas panitia & sistem, terbuka untuk publik.
-    CREATE TABLE log (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        waktu TEXT NOT NULL,
-        aksi TEXT NOT NULL
-    );
+        -- Jejak aktivitas panitia & sistem, terbuka untuk publik.
+        CREATE TABLE log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            waktu TEXT NOT NULL,
+            aksi TEXT NOT NULL
+        );
 
-    CREATE TABLE percobaan (
-        ip TEXT NOT NULL,
-        waktu INTEGER NOT NULL
-    );
-    ");
+        CREATE TABLE percobaan (ip TEXT NOT NULL, waktu INTEGER NOT NULL);
+        ");
+    }
 
     $default = [
         'nama_pemilihan' => 'Pemilihan Ketua Ikatan Alumni Pondok Pesantren Madinatul Najah',
@@ -129,8 +209,12 @@ function setting(string $kunci, ?string $default = ''): ?string
 
 function set_setting(string $kunci, string $nilai): void
 {
-    db()->prepare('INSERT INTO settings (kunci, nilai) VALUES (?, ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai')
-        ->execute([$kunci, $nilai]);
+    $ada = db()->prepare('SELECT 1 FROM settings WHERE kunci = ?');
+    $ada->execute([$kunci]);
+    $sql = $ada->fetchColumn()
+        ? 'UPDATE settings SET nilai = ? WHERE kunci = ?'
+        : 'INSERT INTO settings (nilai, kunci) VALUES (?, ?)';
+    db()->prepare($sql)->execute([$nilai, $kunci]);
 }
 
 function catat_log(string $aksi): void

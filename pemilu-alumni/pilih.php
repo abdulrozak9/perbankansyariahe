@@ -73,7 +73,7 @@ if ($tahap && $_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             // Simpan suara secara atomik: kunci token dulu, baru masukkan suara.
             $pdo = db();
-            $pdo->exec('BEGIN IMMEDIATE');
+            trx_mulai();
             try {
                 $up = $pdo->prepare("UPDATE pemilih SET $kolom = 1 WHERE id = ? AND $kolom = 0");
                 $up->execute([$pemilih['id']]);
@@ -91,11 +91,11 @@ if ($tahap && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $hash = hash_suara($sebelum, $tahap, $angk, $kid, $kode);
                 $pdo->prepare('INSERT INTO suara (tahap, angkatan, kandidat_id, kode_bukti, hash_sebelum, hash) VALUES (?, ?, ?, ?, ?, ?)')
                     ->execute([$tahap, $angk, $kid, $kode, $sebelum, $hash]);
-                $pdo->exec('COMMIT');
+                trx_selesai();
                 $bukti = ['kode' => $kode, 'hash' => $hash];
                 $langkah = 'selesai';
             } catch (Throwable $ex) {
-                $pdo->exec('ROLLBACK');
+                trx_batal();
                 $pesan = $ex->getMessage() === 'sudah'
                     ? 'Token ini sudah dipakai untuk memberi suara pada tahap ini.'
                     : 'Terjadi gangguan saat menyimpan suara. Suara Anda BELUM tercatat, silakan coba lagi.';

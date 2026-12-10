@@ -45,7 +45,7 @@ PERSIAPAN ──► TAHAP 1: PENJARINGAN ──► PENETAPAN ──► TAHAP 2: 
 
 ## Cara Online-kan (± 15 menit)
 
-Kebutuhan: hosting PHP 8+ dengan ekstensi `pdo_sqlite`. Hampir semua shared hosting Indonesia (Niagahoster/Hostinger, Rumahweb, Domainesia, dan lain-lain) sudah mendukung. **Tidak perlu MySQL.**
+Kebutuhan: hosting PHP 8+. Bawaannya memakai SQLite (`pdo_sqlite`), jadi tidak perlu membuat database. Hampir semua shared hosting Indonesia sudah mendukungnya. Jika hosting tidak mendukung SQLite, ganti `DB_DRIVER` menjadi `mysql` di `config.php` (lihat bagian InfinityFree di bawah).
 
 1. Buka `config.php`, lalu ganti `ADMIN_PASSWORD` dengan password panitia yang kuat.
 2. Upload seluruh isi folder `pemilu-alumni/` ke hosting (misalnya ke `public_html/pemilu/`).
@@ -55,6 +55,27 @@ Kebutuhan: hosting PHP 8+ dengan ekstensi `pdo_sqlite`. Hampir semua shared host
 6. Pastikan `https://domainanda/pemilu/data/pemilu.sqlite` **tidak bisa** diunduh (harus muncul 403). Di server Nginx yang tidak membaca `.htaccess`, blokir folder `data/` dan `lib/` di konfigurasi server.
 
 Coba di komputer sendiri: `php -S localhost:8000 -t pemilu-alumni`, lalu buka http://localhost:8000.
+
+### Versi gratis: InfinityFree
+
+Cocok untuk uji coba bersama panitia. Gratis, dapat subdomain (misalnya `pemilualumni.infinityfreeapp.com`) dan HTTPS. Batasnya sekitar 50.000 kunjungan per hari, cukup untuk 1.000 alumni.
+
+1. Daftar di https://www.infinityfree.com, lalu klik **Create Account** dan pilih subdomain gratis.
+2. Di **Control Panel**, buka **MySQL Databases** dan buat database baru. Catat 4 data yang muncul: *MySQL Host Name*, *Database Name*, *User Name*, dan *Password* (password ada di menu **Account → Show Password**).
+3. Buka `config.php` di komputer, lalu isi:
+   ```php
+   define('ADMIN_PASSWORD', 'password-panitia-anda');
+   define('DB_DRIVER', 'mysql');
+   define('MYSQL_HOST', 'sqlXXX.infinityfree.com');   // MySQL Host Name
+   define('MYSQL_NAME', 'if0_XXXXXXX_pemilu');        // Database Name
+   define('MYSQL_USER', 'if0_XXXXXXX');               // User Name
+   define('MYSQL_PASS', 'password-akun-hosting');     // Password
+   ```
+4. Buka **Online File Manager**, masuk ke folder **`htdocs`**, lalu upload seluruh isi folder `pemilu-alumni/`, termasuk folder `assets`, `lib`, `data`, `contoh`, dan file `.htaccess`. Upload lewat FileZilla (FTP) biasanya lebih lancar untuk banyak file sekaligus; data FTP-nya ada di menu **FTP Details**.
+5. Di Control Panel, buka **SSL Certificates** dan pasang SSL gratis untuk subdomain Anda.
+6. Buka `https://subdomain-anda.infinityfreeapp.com/admin.php`. Tabel database dibuat otomatis saat pertama dibuka.
+
+Catatan: hosting gratis tidak punya jaminan uptime. Untuk hari H pemilihan sebaiknya pakai hosting berbayar murah.
 
 ## SOP yang Disarankan
 
